@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Mutation testing runs with gomagi instead of gremlins and mutates every package on every pull request that touches Go code, in under half a minute.
+
 ## [v0.3.0] - 2026-11-19
 
 ### Removed
