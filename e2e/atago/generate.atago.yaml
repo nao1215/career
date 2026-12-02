@@ -28,7 +28,7 @@ scenarios:
   - name: cv renders a PDF (default template) with an accent color
     steps:
       - fixture:
-          file: resume.yaml
+          path: resume.yaml
           from: ../../examples/minimal.yaml
       - run:
           command: career generate resume.yaml --accent "#2c6e6e" -o cv.pdf
@@ -43,7 +43,7 @@ scenarios:
   - name: cv writes a valid PDF header
     steps:
       - fixture:
-          file: resume.yaml
+          path: resume.yaml
           from: ../../examples/minimal.yaml
       - run:
           command: career generate resume.yaml -t cv -o cv.pdf
@@ -58,7 +58,7 @@ scenarios:
   - name: japanese-resume renders a PDF from a positional input
     steps:
       - fixture:
-          file: resume.yaml
+          path: resume.yaml
           from: ../../examples/minimal.yaml
       - run:
           command: career generate resume.yaml -t japanese-resume -o out.pdf
@@ -73,7 +73,7 @@ scenarios:
   - name: japanese-resume accepts the 履歴書 alias
     steps:
       - fixture:
-          file: resume.yaml
+          path: resume.yaml
           from: ../../examples/minimal.yaml
       - run:
           command: career generate resume.yaml -t 履歴書 -o out.pdf
@@ -88,10 +88,10 @@ scenarios:
   - name: japanese-resume embeds the bundled sample portrait passed with --photo
     steps:
       - fixture:
-          file: resume.yaml
+          path: resume.yaml
           from: ../../examples/minimal.yaml
       - fixture:
-          file: face.jpg
+          path: face.jpg
           from: ../../image/sample_japanese_man.jpg
       - run:
           command: career generate resume.yaml -t japanese-resume --photo face.jpg -o out.pdf
@@ -106,7 +106,7 @@ scenarios:
   - name: work-history renders a PDF using --input and the default output name
     steps:
       - fixture:
-          file: resume.yaml
+          path: resume.yaml
           from: ../../examples/minimal.yaml
       - run:
           command: career generate --input resume.yaml --template work-history --output ch.pdf
@@ -121,7 +121,7 @@ scenarios:
   - name: work-history still accepts the legacy career-history alias
     steps:
       - fixture:
-          file: resume.yaml
+          path: resume.yaml
           from: ../../examples/minimal.yaml
       - run:
           command: career generate resume.yaml -t career-history -o legacy.pdf
@@ -136,7 +136,7 @@ scenarios:
   - name: work-history accepts the 職務経歴書 alias
     steps:
       - fixture:
-          file: resume.yaml
+          path: resume.yaml
           from: ../../examples/minimal.yaml
       - run:
           command: career generate resume.yaml -t 職務経歴書 -o ja.pdf
@@ -151,7 +151,7 @@ scenarios:
   - name: multiple templates renders every template with -t all
     steps:
       - fixture:
-          file: resume.yaml
+          path: resume.yaml
           from: ../../examples/minimal.yaml
       - run:
           command: career generate resume.yaml -t all
@@ -177,7 +177,7 @@ scenarios:
   - name: errors fails when the input file is missing
     steps:
       - fixture:
-          file: resume.yaml
+          path: resume.yaml
           from: ../../examples/minimal.yaml
       - run:
           command: career generate nope.yaml -t cv -o out.pdf
@@ -189,7 +189,7 @@ scenarios:
   - name: errors fails on an unknown template
     steps:
       - fixture:
-          file: resume.yaml
+          path: resume.yaml
           from: ../../examples/minimal.yaml
       - run:
           command: career generate resume.yaml -t bogus -o out.pdf
@@ -201,7 +201,7 @@ scenarios:
   - name: errors fails on an invalid accent color
     steps:
       - fixture:
-          file: resume.yaml
+          path: resume.yaml
           from: ../../examples/minimal.yaml
       - run:
           command: career generate resume.yaml -t cv --accent bogus -o out.pdf
@@ -213,7 +213,7 @@ scenarios:
   - name: errors fails when no input is given
     steps:
       - fixture:
-          file: resume.yaml
+          path: resume.yaml
           from: ../../examples/minimal.yaml
       - run:
           command: career generate -t cv

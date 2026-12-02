@@ -18,7 +18,7 @@ scenarios:
   - name: "cv example: career generate resume.yaml -t cv -o cv.pdf"
     steps:
       - fixture:
-          file: resume.yaml
+          path: resume.yaml
           from: ../../examples/resume.yaml
       - run:
           command: career generate resume.yaml -t cv -o cv.pdf
@@ -33,7 +33,7 @@ scenarios:
   - name: "japanese-resume example: -t japanese-resume -o rirekisho.pdf"
     steps:
       - fixture:
-          file: resume.yaml
+          path: resume.yaml
           from: ../../examples/resume.yaml
       - run:
           command: career generate resume.yaml -t japanese-resume -o rirekisho.pdf
@@ -48,7 +48,7 @@ scenarios:
   - name: "work-history example: -t work-history -o shokumukeirekisho.pdf"
     steps:
       - fixture:
-          file: resume.yaml
+          path: resume.yaml
           from: ../../examples/resume.yaml
       - run:
           command: career generate resume.yaml -t work-history -o shokumukeirekisho.pdf
@@ -63,7 +63,7 @@ scenarios:
   - name: "all example: -t all writes the three default file names"
     steps:
       - fixture:
-          file: resume.yaml
+          path: resume.yaml
           from: ../../examples/resume.yaml
       - run:
           command: career generate resume.yaml -t all
