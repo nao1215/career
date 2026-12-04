@@ -67,6 +67,16 @@ go install github.com/nao1215/career@latest
 
 Building from source needs Go 1.23.12 or newer.
 
+### Use Scoop (Windows)
+
+```shell
+scoop bucket add nao1215 https://github.com/nao1215/scoop-bucket
+```
+
+```shell
+scoop install career
+```
+
 ### Install from a package or binary
 
 [The release page](https://github.com/nao1215/career/releases) has `.deb`,
