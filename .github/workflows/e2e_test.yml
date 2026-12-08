@@ -43,7 +43,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           # go.mod pins the language floor (the oldest Go that builds career
           # unchanged), not the toolchain this job should use. Building the
@@ -53,7 +53,7 @@ jobs:
           go-version: "stable"
 
       - name: Install atago
-        uses: nao1215/setup-atago@5dca90fe652651408ccd1c2aee030767484482a9 # v0.1.5
+        uses: nao1215/setup-atago@e573acee4be10bbfc6089f3319cb406918d566fa # v0.1.6
 
       # `go run ./e2e/runner` rather than `make e2e`: make is not part of the
       # Windows runner image, and the make target is only a one-line alias.
