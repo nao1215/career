@@ -2,8 +2,10 @@ package cmd
 
 import (
 	"bytes"
+	"fmt"
 	"image"
 	"image/png"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -395,5 +397,165 @@ func assertPDFFile(t *testing.T, path string) {
 	}
 	if !bytes.HasPrefix(data, []byte("%PDF-")) {
 		t.Errorf("%s is not a PDF", path)
+	}
+}
+
+func TestCommandTranscripts(t *testing.T) {
+	t.Parallel()
+	read := func(name string) string {
+		t.Helper()
+		b, err := fs.ReadFile(os.DirFS("testdata"), name+".txt")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	root := read("root-help")
+	generate := read("generate-help")
+	for _, tt := range []struct {
+		command  string
+		code     int
+		out, err string
+	}{
+		{"help", 0, root, ""},
+		{"--help", 0, root, ""},
+		{"-h", 0, root, ""},
+		{"help help", 0, root, ""},
+		{"help version", 0, root, ""},
+		{"-h generate", 1, "", "\"-h\" takes no arguments; use \"career help <command>\"\n\n" + root},
+		{"--version extra", 1, "", "\"--version\" takes no arguments\n\n" + root},
+		{"help version extra", 1, "", "\"version\" takes no arguments\n\n" + root},
+		{"help missing", 1, "", "unknown command: missing\n\n" + root},
+		{"missing", 1, "", "unknown command: missing\n\n" + root},
+		{"help gen", 0, generate, ""},
+		{"generate resume.yaml -h", 0, generate, ""},
+		{"help templates", 0, read("templates-help"), ""},
+		{"help init", 0, read("init-help"), ""},
+		{"templates", 0, read("templates"), ""},
+		{"templates unexpected", 1, "", "templates takes no arguments\n"},
+		{"generate one two", 1, "", "too many arguments\n" + generate},
+		{"gen first -i second", 1, "", "too many arguments\n" + generate},
+		{"gen -i", 1, "", "flag needs an argument: -i\n" + generate},
+		{"gen --bogus", 1, "", "flag provided but not defined: -bogus\n" + generate},
+		{"gen -t missing", 1, "", "unknown template: missing\nrun \"career templates\" to list the available templates\n"},
+	} {
+		t.Run(tt.command, func(t *testing.T) {
+			t.Parallel()
+			dir := t.TempDir()
+			app, out, errOut := newTestApp(dir)
+			if got := app.Run(strings.Fields(tt.command)); got != tt.code || out.String() != tt.out || errOut.String() != tt.err {
+				t.Errorf("exit %d, stdout %q, stderr %q\nwant %d, %q, %q", got, out, errOut, tt.code, tt.out, tt.err)
+			}
+			files, err := os.ReadDir(dir)
+			if err != nil || len(files) != 0 {
+				t.Errorf("files after command = %v, error %v", files, err)
+			}
+		})
+	}
+}
+
+func TestVersionAliases(t *testing.T) { //nolint:paralleltest // Overrides the package-level Version.
+	old := Version
+	t.Cleanup(func() { Version = old })
+	Version = "v1.2.3"
+	for _, arg := range []string{"-v", "--version", "version"} {
+		app, out, errOut := newTestApp(t.TempDir())
+		if got := app.Run([]string{arg}); got != 0 || out.String() != "career v1.2.3\n" || errOut.Len() != 0 {
+			t.Errorf("%s: exit %d, stdout %q, stderr %q", arg, got, out, errOut)
+		}
+	}
+}
+
+func TestGenerateDeduplicatesInRequestedOrder(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	writeSample(t, dir)
+	app, out, errOut := newTestApp(dir)
+	args := []string{"gen", "-i", filepath.Join(dir, "resume.yaml"), "-t", " 職務経歴書 , , cv ", "--template=all", "-t", "career-history"}
+	if code := app.Run(args); code != 0 || errOut.Len() != 0 {
+		t.Fatalf("exit %d, stderr %q", code, errOut)
+	}
+	var want strings.Builder
+	for _, name := range []string{"work-history", "cv", "japanese-resume"} {
+		file := name + ".pdf"
+		path := filepath.Join(dir, file)
+		assertPDFFile(t, path)
+		stat, err := os.Stat(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fmt.Fprintf(&want, "wrote %s (%s, %d bytes)\n", file, name, stat.Size())
+	}
+	if out.String() != want.String() {
+		t.Errorf("stdout = %q, want %q", out.String(), want.String())
+	}
+}
+
+func TestGeneratePathsAndOverrides(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	docs := filepath.Join(dir, "docs")
+	if err := os.Mkdir(docs, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	writeTestPNG(t, filepath.Join(docs, "face.png"), 12, 16)
+	// A leading dash in the input name requires the end-of-options marker.
+	input := filepath.Join(docs, "--help")
+	yaml := strings.Replace(sampleYAML, "profile:\n", "theme: { accent: invalid }\nprofile:\n  photo: face.png\n", 1)
+	if err := os.WriteFile(input, []byte(yaml), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	app, out, errOut := newTestApp(docs)
+	if code := app.Run([]string{"gen", "--", "--help"}); code != 1 || !strings.Contains(errOut.String(), "invalid hex color") || out.Len() != 0 {
+		t.Fatalf("invalid YAML accent: exit %d, stdout %q, stderr %q", code, out, errOut)
+	}
+	for _, tt := range []struct {
+		name      string
+		photo     []string
+		wantImage bool
+	}{
+		{"relative to input file", nil, true},
+		{"flag overrides YAML", []string{"--photo", "missing.png"}, false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			app, out, errOut := newTestApp(dir)
+			outputDir := t.TempDir()
+			dest := filepath.Join(outputDir, "result.pdf")
+			args := []string{"gen", "--template=履歴書", "--output", dest, "--accent", "none"}
+			args = append(args, tt.photo...)
+			args = append(args, "--", input)
+			if code := app.Run(args); code != 0 {
+				t.Fatalf("exit %d, stderr %q", code, errOut)
+			}
+			wantErr := ""
+			if !tt.wantImage {
+				wantErr = fmt.Sprintf("warning: cannot read photo %q; using a placeholder\n", filepath.Join(dir, "missing.png"))
+			}
+			if errOut.String() != wantErr {
+				t.Errorf("stderr = %q, want %q", errOut, wantErr)
+			}
+			data, err := fs.ReadFile(os.DirFS(outputDir), "result.pdf")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := bytes.Contains(data, []byte("/Subtype /Image")); got != tt.wantImage {
+				t.Errorf("PDF contains image = %v, want %v", got, tt.wantImage)
+			}
+			want := fmt.Sprintf("wrote %s (japanese-resume, %d bytes)\n", dest, len(data))
+			if out.String() != want {
+				t.Errorf("stdout = %q, want %q", out, want)
+			}
+		})
+	}
+}
+
+func TestGenerateWriteError(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	writeSample(t, dir)
+	app, out, errOut := newTestApp(dir)
+	if code := app.Run([]string{"generate", "resume.yaml", "--output", "."}); code != 1 || out.Len() != 0 || !strings.HasPrefix(errOut.String(), "write .: ") {
+		t.Fatalf("exit %d, stdout %q, stderr %q", code, out, errOut)
 	}
 }

@@ -35,11 +35,13 @@ The `*_test.go` files next to each source file check the YAML loader and validat
 
 ## Mutation testing
 
-[gomagi](https://github.com/nao1215/gomagi) rewrites one expression at a time and checks that some test fails. `.github/workflows/mutation.yml` mutates every package on each pull request that touches Go code and weekly; the full run takes under half a minute on a 32-CPU machine with `--workers 4`. Run it locally from the repository root with `gomagi run --workers 4 ./...` (install it with `go install github.com/nao1215/gomagi/cmd/gomagi@latest`).
+[gomagi](https://github.com/nao1215/gomagi) rewrites one expression at a time and checks that some test fails. `.github/workflows/mutation.yml` mutates every package with all 42 kinds of mutant on each pull request that touches Go code and weekly, fails below 80% and posts the report on the pull request; the full run takes about three and a half minutes on 8 CPUs with `--workers 4`. Run it locally from the repository root with `gomagi run --workers 4 --include-mutators all ./...` (install it with `go install github.com/nao1215/gomagi/cmd/gomagi@latest`).
 
-Recorded baseline (2026-11-19, gremlins v0.6.0, whole module): 140 killed, 305 lived, 88 not covered, 5 timed out. Test efficacy, killed / (killed + lived), is 31.46%; mutator coverage is 83.49%. Most survivors are page coordinates and sizes in the renderers (internal/pdf/rirekisho.go 176, shokumukeirekisho.go 37, cv.go 36): the tests check that a PDF is written and what text it holds, not where each box sits, so moving a line by a few points goes unnoticed. CI reports the score and does not gate on it yet; a later gate may only check that the score does not fall below this value.
+Recorded baseline (2026-11-19, gremlins v0.6.0, whole module): 140 killed, 305 lived, 88 not covered, 5 timed out. Test efficacy, killed / (killed + lived), is 31.46%; mutator coverage is 83.49%. Most survivors are page coordinates and sizes in the renderers (internal/pdf/rirekisho.go 176, shokumukeirekisho.go 37, cv.go 36): the tests check that a PDF is written and what text it holds, not where each box sits, so moving a line by a few points goes unnoticed. CI fails below 80% since 2026-12-18.
 
 The first gomagi run (2026-12-01, gomagi v0.1.0, `--workers 4`, whole module): 161 killed, 361 lived, 56 not covered, 8 timed out, a mutation score of 30.84%. gomagi applies more mutators than gremlins does by default, so the counts are not comparable with the gremlins baseline above. The property tests draw random inputs, so a mutant they kill in one run can live in another.
+
+With every kind (2026-12-18, gomagi v0.9.0, `--include-mutators all`): 1203 killed, 2490 lived, 579 not covered, 52 timed out, a score of 32.58%, again mostly layout arithmetic in internal/pdf. Golden files of what each template draws (internal/pdf/testdata/*.golden: the text with its position and size, lines, boxes and images, regenerated with `go test ./internal/pdf -run Drawing -update`) and transcript tests of the commands brought it to 3329 killed, 672 lived, 295 not covered and 28 timed out, a score of 83.20%.
 
 ## Paired CI benchmarks
 
