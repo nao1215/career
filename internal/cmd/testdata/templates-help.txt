@@ -1,0 +1,2 @@
+List the available document templates.
+Usage: career templates

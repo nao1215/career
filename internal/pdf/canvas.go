@@ -6,6 +6,7 @@ package pdf
 import (
 	"bytes"
 	"fmt"
+	"io"
 	"strings"
 
 	"github.com/nao1215/career/internal/font"
@@ -16,10 +17,28 @@ import (
 // empty line type as solid.
 const solid = ""
 
+// drawingDocument is the part of gopdf used by the canvas and renderers.
+type drawingDocument interface {
+	io.WriterTo
+	AddPage()
+	GetNumberOfPages() int
+	SetFont(family, style string, size any) error
+	MeasureTextWidth(string) (float64, error)
+	SetXY(x, y float64)
+	Cell(*gopdf.Rect, string) error
+	SetTextColor(r, g, b uint8)
+	SetFillColor(r, g, b uint8)
+	SetStrokeColor(r, g, b uint8)
+	SetLineType(string)
+	Line(x1, y1, x2, y2 float64)
+	RectFromUpperLeftWithStyle(x, y, w, h float64, style string)
+	Image(path string, x, y float64, rect *gopdf.Rect) error
+}
+
 // canvas wraps a gopdf document with millimetre-oriented helpers. The origin is
 // the upper-left corner of the page and y grows downward.
 type canvas struct {
-	pdf      *gopdf.GoPdf
+	pdf      drawingDocument
 	curFont  string
 	curSize  float64
 	curColor rgb

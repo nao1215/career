@@ -1,0 +1,6 @@
+page 1
+text 20 20 gothic 22 #000000 "Hana Yamada"
+line 20 30 190 30 #000000 ""
+text 20 35 gothic 12 #000000 "Summary"
+line 20 40.5 190 40.5 #000000 ""
+text 20 44.5 mincho 10.5 #000000 "Team lead."
