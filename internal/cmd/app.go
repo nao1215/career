@@ -96,12 +96,11 @@ func (a *App) Run(args []string) int {
 }
 
 func (a *App) runHelp(args []string) int {
-	if len(args) == 0 {
+	if len(args) < 1 {
 		a.printRootHelp(a.stdout)
 		return 0
 	}
-	name := args[0]
-	rest := args[1:]
+	name, rest := args[0], args[1:]
 
 	switch name {
 	case "init", "generate", "gen", "templates":
